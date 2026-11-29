@@ -1,6 +1,6 @@
 # Render Blueprint — deploy the FastAPI backend
 # In the Render dashboard: New + > Blueprint > point at this repo.
-# Then set the three secret env vars in the service settings.
+# Set the Supabase, Groq, automation, and CORS values in the service settings.
 services:
   - type: web
     name: student-wellbeing-api
@@ -17,5 +17,7 @@ services:
         sync: false
       - key: AUTOMATION_SECRET
         sync: false
+      - key: JWT_SECRET
+        generateValue: true
       - key: ALLOWED_ORIGINS
         sync: false   # set to your Vercel URL after frontend deploy

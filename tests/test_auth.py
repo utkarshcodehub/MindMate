@@ -8,11 +8,13 @@ import sys
 import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+os.environ.setdefault("JWT_SECRET", "test-only-mindmate-jwt-secret-with-32-bytes")
+
 from fastapi.testclient import TestClient
 
 
 
-from api.auth import create_access_token, decode_access_token
+from api.auth import _ALGORITHM, _JWT_SECRET, create_access_token, decode_access_token
 from api.main import app
 
 client = TestClient(app)
@@ -26,6 +28,27 @@ def test_jwt_token_encode_decode():
 
     decoded_id = decode_access_token(token)
     assert decoded_id == user_id
+
+
+def test_jwt_token_has_expiration():
+    import jwt
+    import time
+
+    token = create_access_token("test-user-12345")
+    claims = jwt.decode(token, options={"verify_signature": False})
+    assert claims["exp"] > time.time()
+
+
+def test_expired_jwt_token_is_rejected():
+    import jwt
+    import time
+
+    expired_token = jwt.encode(
+        {"sub": "test-user-12345", "exp": int(time.time()) - 60},
+        _JWT_SECRET,
+        algorithm=_ALGORITHM,
+    )
+    assert decode_access_token(expired_token) is None
 
 
 def test_jwt_token_invalid():
@@ -83,6 +106,10 @@ if __name__ == "__main__":
     print("Running authentication & authorization tests...")
     test_jwt_token_encode_decode()
     print("✓ test_jwt_token_encode_decode passed")
+    test_jwt_token_has_expiration()
+    print("✓ test_jwt_token_has_expiration passed")
+    test_expired_jwt_token_is_rejected()
+    print("✓ test_expired_jwt_token_is_rejected passed")
     test_jwt_token_invalid()
     print("✓ test_jwt_token_invalid passed")
     test_unauthorized_access_denied()

@@ -64,7 +64,7 @@ React + Vite · Recharts
 ```bash
 # backend (from repo root)
 pip install -r requirements.txt
-cp .env.example .env        # fill in SUPABASE_URL, SUPABASE_KEY, GROQ_API_KEY
+cp .env.example .env        # set all secrets; JWT_SECRET must be at least 32 bytes
 uvicorn api.main:app --reload --port 8000
 
 # frontend
@@ -78,6 +78,9 @@ npm run dev                 # http://localhost:5173 (proxies /api to :8000)
 **Backend → Render:** push this repo to GitHub, create a Blueprint from
 `render.yaml`, set `SUPABASE_URL`, `SUPABASE_KEY`, `GROQ_API_KEY`, `AUTOMATION_SECRET`, and
 (after the frontend is live) `ALLOWED_ORIGINS=https://<your-app>.vercel.app`.
+The Blueprint generates `JWT_SECRET` for new deployments. Rotate it when
+upgrading an existing deployment; previously issued tokens will be invalidated.
+Device tokens expire after 30 days and students must onboard again after expiry.
 
 **Frontend → Vercel:** import the `frontend/` directory, framework =
 Vite, and set env var `VITE_API_URL=https://<your-api>.onrender.com`.

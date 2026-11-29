@@ -9,18 +9,21 @@ Enforces that students can access ONLY their own logs and records without needin
 a traditional login/password screen every visit ("open space concept").
 """
 
+from datetime import timedelta
 import os
 import time
-import jwt
 from typing import Optional
+
+import jwt
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-_JWT_SECRET = os.environ.get(
-    "JWT_SECRET",
-    "student-wellness-jwt-secret-open-space-key-2026"
-)
+_JWT_SECRET = os.environ.get("JWT_SECRET")
+if not _JWT_SECRET or len(_JWT_SECRET.encode("utf-8")) < 32:
+    raise RuntimeError("JWT_SECRET must be configured with at least 32 bytes")
+
 _ALGORITHM = "HS256"
+_TOKEN_LIFETIME = timedelta(days=30)
 
 security = HTTPBearer(auto_error=False)
 
@@ -28,11 +31,12 @@ security = HTTPBearer(auto_error=False)
 def create_access_token(user_id: str) -> str:
     """
     Generate a signed JWT token bound to the specified user_id.
-    Valid long-term so device-bound storage in localStorage maintains seamless access.
+    Device-bound tokens remain valid for 30 days.
     """
     payload = {
         "sub": user_id,
         "iat": int(time.time()),
+        "exp": int(time.time() + _TOKEN_LIFETIME.total_seconds()),
         "type": "device_bound_anonymous",
     }
     return jwt.encode(payload, _JWT_SECRET, algorithm=_ALGORITHM)
@@ -46,7 +50,7 @@ def decode_access_token(token: str) -> Optional[str]:
     try:
         payload = jwt.decode(token, _JWT_SECRET, algorithms=[_ALGORITHM])
         return payload.get("sub")
-    except (jwt.PyJWTError, Exception):
+    except jwt.PyJWTError:
         return None
 
 

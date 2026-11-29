@@ -65,6 +65,7 @@ sequenceDiagram
      {
        "sub": "<user_uuid>",
        "iat": 1774534800,
+       "exp": 1777126800,
        "type": "device_bound_anonymous"
      }
      ```
@@ -95,7 +96,10 @@ sequenceDiagram
    - Unauthenticated requests receive `401 Unauthorized`.
    - Cross-account access attempts (e.g. User A trying to read `/api/user/UserB/summary`) receive `403 Forbidden`.
 3. **Seamless Client Persistence**:
-   - Web browsers persist `localStorage` across page reloads, tab closes, and browser restarts. The student remains seamlessly logged in on their device.
+   - Web browsers persist `localStorage` across page reloads, tab closes, and browser restarts. Device tokens expire after 30 days; onboarding issues a replacement.
+4. **Signing-key configuration**:
+   - `JWT_SECRET` is required and must contain at least 32 bytes. There is no built-in fallback.
+   - Production deployments must use a private random value. Rotating it invalidates all previously issued device tokens.
 
 ---
 
